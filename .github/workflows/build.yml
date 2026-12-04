@@ -42,9 +42,10 @@ jobs:
           printf '%s' "$SIGNING_BUNDLE" | base64 --decode > "$tmp/bundle.zip"
           unzip -q "$tmp/bundle.zip" -d "$tmp"
           unset SIGNING_BUNDLE
+          cp "$tmp/password.txt" "$tmp/key-password.txt"
           signer="$ANDROID_HOME/build-tools/35.0.0/apksigner"
           apk="dist/MeteoHist_v${version}.apk"
-          "$signer" sign --ks "$tmp/meteohist.p12" --ks-type PKCS12 --ks-key-alias meteohist --ks-pass "file:$tmp/password.txt" --key-pass "file:$tmp/password.txt" --out "$apk" app/build/outputs/apk/debug/app-debug.apk
+          "$signer" sign --ks "$tmp/meteohist.p12" --ks-type PKCS12 --ks-key-alias meteohist --ks-pass "file:$tmp/password.txt" --key-pass "file:$tmp/key-password.txt" --out "$apk" app/build/outputs/apk/debug/app-debug.apk
           "$signer" verify --verbose --print-certs "$apk" | tee "$tmp/verification.txt"
           grep -Fq 'certificate SHA-256 digest: 54b86db30a0fe35063e3b73645b896c917e267147f5526bc36fcdc263c8d9ddc' "$tmp/verification.txt"
           rm -f "$apk.idsig"
