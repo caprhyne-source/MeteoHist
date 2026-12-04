@@ -30,7 +30,7 @@ public final class MainActivity extends Activity {
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         web = new WebView(this);
-        web.setBackgroundColor(Color.WHITE);
+        web.setBackgroundColor(systemDark()?Color.parseColor("#111820"):Color.WHITE);
         web.getSettings().setJavaScriptEnabled(true);
         web.getSettings().setDomStorageEnabled(true);
         web.getSettings().setAllowFileAccess(false);
@@ -50,12 +50,35 @@ public final class MainActivity extends Activity {
             }
         });
         setContentView(web);
-        applyBars((getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)==Configuration.UI_MODE_NIGHT_YES);
+        syncSystemTheme();
         web.loadUrl(ASSET);
     }
 
+    private boolean systemDark() {
+        return (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+    }
+
+    private void syncSystemTheme() {
+        final boolean dark = systemDark();
+        applyBars(dark);
+        if (web != null) {
+            web.setBackgroundColor(dark ? Color.parseColor("#111820") : Color.WHITE);
+            web.evaluateJavascript("if(window.__applySystemTheme)window.__applySystemTheme();", null);
+        }
+    }
+
+    @Override public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        syncSystemTheme();
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        syncSystemTheme();
+    }
+
     private void applyBars(boolean dark) {
-        int color=Color.parseColor(dark?"#10151B":"#FFFFFF");
+        int color=Color.parseColor(dark?"#111820":"#FFFFFF");
         getWindow().setStatusBarColor(color);
         getWindow().setNavigationBarColor(color);
         getWindow().getDecorView().setSystemUiVisibility(dark?0:View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
@@ -65,7 +88,7 @@ public final class MainActivity extends Activity {
         return url != null && url.matches("https://script\\.google\\.com/macros/s/[A-Za-z0-9_-]+/exec");
     }
     public final class Bridge {
-        @JavascriptInterface public void theme(boolean dark) { runOnUiThread(()->applyBars(dark)); }
+        @JavascriptInterface public boolean isSystemDark() { return systemDark(); }
         @JavascriptInterface public void request(int id,String raw) {
             if(raw==null||raw.length()>1024)return;
             worker.execute(()->{
